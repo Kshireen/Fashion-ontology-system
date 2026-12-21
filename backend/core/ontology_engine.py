@@ -13,6 +13,11 @@ import json
 from collections import defaultdict
 import re
 
+if __package__:
+    from .ontology.loader import load_ontology
+else:  # Direct execution of the standalone demo.
+    from ontology.loader import load_ontology
+
 
 # LAYER 1: LEXICAL LAYER
 @dataclass
@@ -40,46 +45,14 @@ class LexicalLayer:
     Responsibility: Convert raw text to canonical forms
     """
     
-    def __init__(self):
+    def __init__(self, *, definitions=None):
         self.terms: Dict[str, LexicalTerm] = {}
-        self.reverse_index: Dict[str, str] = {}  # alias -> canonical
-        self._initialize_fashion_vocabulary()
-    
-    def _initialize_fashion_vocabulary(self):
-        """Initialize with core fashion vocabulary"""
-        vocabulary =  [
-            LexicalTerm("sleeve", {"arm_cover", "manga", "manche"}, {"en", "es", "fr"}),
-            LexicalTerm("sleeveless", {"no_sleeve", "tank", "sans_manches"}, {"en", "fr"}),
-            LexicalTerm("cold_shoulder", {"open_shoulder", "cut_out_shoulder", "shoulder_cutout"}, {"en"}),
-        
-            # Fit — phrase-level, "loose"/"oversized" ambiguity fix
-            LexicalTerm("oversized_fit", {"baggy", "oversized", "relaxed_fit"}, {"en"}),
-            LexicalTerm("loose_fit", {"loose", "relaxed"}, {"en"}),
-            LexicalTerm("fitted", {"tight", "slim_fit", "body_hugging", "skinny"}, {"en"}),
-            LexicalTerm("regular_fit", {"regular"}, {"en"}),
-        
-            LexicalTerm("floral", {"flower_print", "botanical", "flowers"}, {"en"}),
-            LexicalTerm("denim", {"jean_material", "jeans", "denim_fabric"}, {"en"}),
-        
-            # Length — "short"/"long" ka standalone meaning hata diya
-            LexicalTerm("maxi", {"long_length", "floor_length", "ankle_length"}, {"en"}),
-            LexicalTerm("mini", {"short_length", "above_knee"}, {"en"}),  # "short" hata diya yahan se
-            LexicalTerm("midi", {"mid_length", "below_knee", "calf_length"}, {"en"}),
-        
-            # Sleeve length — naye phrase-level terms
-            LexicalTerm("long_sleeve", {"full_sleeve"}, {"en"}),
-            LexicalTerm("short_sleeve", {"half_sleeve"}, {"en"}),
-        
-            LexicalTerm("v_neck", {"v_neckline", "vneck", "v-neck"}, {"en"}),
-            LexicalTerm("crew_neck", {"crew", "round_neck", "crewneck"}, {"en"}),
-            LexicalTerm("button_up", {"button_down", "button_front", "buttoned"}, {"en"}),
+        self.reverse_index: Dict[str, str] = {}
+        if definitions is None:
+            definitions = load_ontology()
+        for name, record in definitions["terms"].items():
+            self.add_term(LexicalTerm(name, set(record["aliases"]), set(record["languages"])))
 
-            LexicalTerm("three_quarter_sleeve",{"three quarter sleeve", "3_4_sleeve", "3/4_sleeve"},{"en"}),
-        ]
-        
-        for term in vocabulary:
-            self.add_term(term)
-    
     def add_term(self, term: LexicalTerm):
         """Add a term to the lexical layer"""
         self.terms[term.canonical_form] = term
@@ -224,64 +197,25 @@ class ConceptLayer:
     Responsibility: Define what things mean and how they relate
     """
     
-    def __init__(self):
+    def __init__(self, *, definitions=None):
         self.concepts: Dict[str, Concept] = {}
         self.root_concepts: Set[str] = set()
-        self._initialize_fashion_ontology()
-    
-    def _initialize_fashion_ontology(self):
-        """Initialize the fashion ontology structure"""
-        
-        # Top-level categories
-        self._add_concept("garment", "Garment", ConceptType.CATEGORY)
-        self._add_concept("attribute", "Attribute", ConceptType.CATEGORY)
-        
-        # Garment subcategories
-        garment_types = {
-            "upper_body": ["shirt", "blouse", "t_shirt", "dress", "top"],
-            "lower_body": ["pants", "jeans", "skirt", "shorts"],
-            "outerwear": ["jacket", "coat", "cardigan", "blazer"],
-            "footwear": ["sneakers", "boots", "sandals", "heels"]
-        }
-        
-        for category, items in garment_types.items():
-            self._add_concept(category, category.replace('_', ' ').title(), 
-                            ConceptType.CATEGORY, parent="garment")
-            for item in items:
-                self._add_concept(item, item.replace('_', ' ').title(), 
-                                ConceptType.CATEGORY, parent=category)
-        
-        # Attribute types
-        attributes = {
-            "sleeve_length": ["sleeveless", "short_sleeve", "three_quarter", "long_sleeve", "unspecified"],
-            "neckline": ["crew_neck", "v_neck", "scoop_neck", "cold_shoulder", "off_shoulder"],
-            "fit": ["slim", "regular", "oversized", "tailored", "loose"],
-            "length": ["mini", "midi", "maxi", "knee_length", "ankle_length"],
-            "pattern": ["solid", "striped", "floral", "geometric", "animal_print"],
-            "material": ["cotton", "denim", "silk", "polyester", "leather", "wool"],
-            "closure": ["button", "zipper", "pullover", "tie", "snap"]
-        }
-        
-        for attr_type, values in attributes.items():
-            self._add_concept(attr_type, attr_type.replace('_', ' ').title(), 
-                            ConceptType.ATTRIBUTE, parent="attribute")
-            for value in values:
-                self._add_concept(f"{attr_type}_{value}", value.replace('_', ' ').title(), 
-                                ConceptType.VALUE, parent=attr_type)
-                # Add lexical mapping
-                self.concepts[f"{attr_type}_{value}"].lexical_mappings.add(value)
+        if definitions is None:
+            definitions = load_ontology()
 
-        # Canonical vocabulary terms that differ from ontology value names.
-        for term, target in {
-            "sleeve": "sleeve_length_unspecified",
-            "oversized_fit": "fit_oversized",
-            "loose_fit": "fit_loose",
-            "fitted": "fit_slim",
-            "regular_fit": "fit_regular",
-            "three_quarter_sleeve": "sleeve_length_three_quarter",
-            "button_up": "closure_button",
-        }.items():
-            self.concepts[target].lexical_mappings.add(term)
+        # Resolve edges after all nodes exist, independently of JSON key order.
+        for key, record in definitions["concepts"].items():
+            self.concepts[key] = Concept(
+                key, record["label"], ConceptType(record["kind"]), record["parent"],
+                lexical_mappings=set(record["lexical_mappings"]),
+            )
+        for key, concept in self.concepts.items():
+            if concept.parent is None:
+                self.root_concepts.add(key)
+            else:
+                self.concepts[concept.parent].add_child(key)
+        for term, record in definitions["terms"].items():
+            self.concepts[record["target"]].lexical_mappings.add(term)
 
     def _add_concept(self, id: str, name: str, type: ConceptType, parent: Optional[str] = None):
         """Add a concept to the ontology"""
@@ -373,9 +307,10 @@ class MultimodalFeatureExtractor:
     Orchestrates feature extraction across all three layers
     """
     
-    def __init__(self):
-        self.lexical_layer = LexicalLayer()
-        self.concept_layer = ConceptLayer()
+    def __init__(self, *, ontology_path=None):
+        definitions = load_ontology(ontology_path)
+        self.lexical_layer = LexicalLayer(definitions=definitions)
+        self.concept_layer = ConceptLayer(definitions=definitions)
         self.instance_layer = InstanceLayer()
     
     def extract_features(self, product_data: Dict) -> ProductInstance:

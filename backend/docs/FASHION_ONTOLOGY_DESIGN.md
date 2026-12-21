@@ -1,6 +1,14 @@
 # Fashion ontology engine
 
-Proposed design for the first commercial catalog enrichment release. The [legacy snapshot](ontology-legacy.json) is the frozen migration fixture. The running application still reads Python definitions.
+Proposed design for the first commercial catalog enrichment release. The [legacy snapshot](ontology-legacy.json) is the frozen migration fixture. The compatibility loader now reads [runtime definitions](../core/ontology/definitions/ontology.json). The strict compiler and category-aware resolver remain planned.
+
+### Loading the compatibility release
+
+Edit the runtime JSON and restart the workers to pick up changes. Each extractor reads the file once at construction. A trusted offline caller can pass `MultimodalFeatureExtractor(ontology_path=path)` to evaluate another release. Keep this filesystem path out of request data.
+
+Add a canonical term under `terms` with an existing concept ID as `target`, plus lists for `aliases` and `languages`. Use lowercase underscore-separated phrases for compatibility with the current tokenizer. The loader derives canonical links from targets. The concept field `lexical_mappings` preserves additional direct lookup names. Definitions can appear in any order. Invalid references and cycles fail startup.
+
+Run `python -m unittest core.ontology.test_loader -v` from the backend directory. For intentional vocabulary changes, keep the historical fixture unchanged and review the expected differences in tests.
 
 ## Product contract
 
