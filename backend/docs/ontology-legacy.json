@@ -1,0 +1,678 @@
+{
+  "schema_version": 1,
+  "release": "0.1.0",
+  "profile": "legacy",
+  "concepts": {
+    "attribute": {
+      "label": "Attribute",
+      "kind": "category",
+      "parent": null,
+      "lexical_mappings": []
+    },
+    "blazer": {
+      "label": "Blazer",
+      "kind": "category",
+      "parent": "outerwear",
+      "lexical_mappings": []
+    },
+    "blouse": {
+      "label": "Blouse",
+      "kind": "category",
+      "parent": "upper_body",
+      "lexical_mappings": []
+    },
+    "boots": {
+      "label": "Boots",
+      "kind": "category",
+      "parent": "footwear",
+      "lexical_mappings": []
+    },
+    "cardigan": {
+      "label": "Cardigan",
+      "kind": "category",
+      "parent": "outerwear",
+      "lexical_mappings": []
+    },
+    "closure": {
+      "label": "Closure",
+      "kind": "attribute",
+      "parent": "attribute",
+      "lexical_mappings": []
+    },
+    "closure_button": {
+      "label": "Button",
+      "kind": "value",
+      "parent": "closure",
+      "lexical_mappings": [
+        "button",
+        "button_up"
+      ]
+    },
+    "closure_pullover": {
+      "label": "Pullover",
+      "kind": "value",
+      "parent": "closure",
+      "lexical_mappings": [
+        "pullover"
+      ]
+    },
+    "closure_snap": {
+      "label": "Snap",
+      "kind": "value",
+      "parent": "closure",
+      "lexical_mappings": [
+        "snap"
+      ]
+    },
+    "closure_tie": {
+      "label": "Tie",
+      "kind": "value",
+      "parent": "closure",
+      "lexical_mappings": [
+        "tie"
+      ]
+    },
+    "closure_zipper": {
+      "label": "Zipper",
+      "kind": "value",
+      "parent": "closure",
+      "lexical_mappings": [
+        "zipper"
+      ]
+    },
+    "coat": {
+      "label": "Coat",
+      "kind": "category",
+      "parent": "outerwear",
+      "lexical_mappings": []
+    },
+    "dress": {
+      "label": "Dress",
+      "kind": "category",
+      "parent": "upper_body",
+      "lexical_mappings": []
+    },
+    "fit": {
+      "label": "Fit",
+      "kind": "attribute",
+      "parent": "attribute",
+      "lexical_mappings": []
+    },
+    "fit_loose": {
+      "label": "Loose",
+      "kind": "value",
+      "parent": "fit",
+      "lexical_mappings": [
+        "loose",
+        "loose_fit"
+      ]
+    },
+    "fit_oversized": {
+      "label": "Oversized",
+      "kind": "value",
+      "parent": "fit",
+      "lexical_mappings": [
+        "oversized",
+        "oversized_fit"
+      ]
+    },
+    "fit_regular": {
+      "label": "Regular",
+      "kind": "value",
+      "parent": "fit",
+      "lexical_mappings": [
+        "regular",
+        "regular_fit"
+      ]
+    },
+    "fit_slim": {
+      "label": "Slim",
+      "kind": "value",
+      "parent": "fit",
+      "lexical_mappings": [
+        "fitted",
+        "slim"
+      ]
+    },
+    "fit_tailored": {
+      "label": "Tailored",
+      "kind": "value",
+      "parent": "fit",
+      "lexical_mappings": [
+        "tailored"
+      ]
+    },
+    "footwear": {
+      "label": "Footwear",
+      "kind": "category",
+      "parent": "garment",
+      "lexical_mappings": []
+    },
+    "garment": {
+      "label": "Garment",
+      "kind": "category",
+      "parent": null,
+      "lexical_mappings": []
+    },
+    "heels": {
+      "label": "Heels",
+      "kind": "category",
+      "parent": "footwear",
+      "lexical_mappings": []
+    },
+    "jacket": {
+      "label": "Jacket",
+      "kind": "category",
+      "parent": "outerwear",
+      "lexical_mappings": []
+    },
+    "jeans": {
+      "label": "Jeans",
+      "kind": "category",
+      "parent": "lower_body",
+      "lexical_mappings": []
+    },
+    "length": {
+      "label": "Length",
+      "kind": "attribute",
+      "parent": "attribute",
+      "lexical_mappings": []
+    },
+    "length_ankle_length": {
+      "label": "Ankle Length",
+      "kind": "value",
+      "parent": "length",
+      "lexical_mappings": [
+        "ankle_length"
+      ]
+    },
+    "length_knee_length": {
+      "label": "Knee Length",
+      "kind": "value",
+      "parent": "length",
+      "lexical_mappings": [
+        "knee_length"
+      ]
+    },
+    "length_maxi": {
+      "label": "Maxi",
+      "kind": "value",
+      "parent": "length",
+      "lexical_mappings": [
+        "maxi"
+      ]
+    },
+    "length_midi": {
+      "label": "Midi",
+      "kind": "value",
+      "parent": "length",
+      "lexical_mappings": [
+        "midi"
+      ]
+    },
+    "length_mini": {
+      "label": "Mini",
+      "kind": "value",
+      "parent": "length",
+      "lexical_mappings": [
+        "mini"
+      ]
+    },
+    "lower_body": {
+      "label": "Lower Body",
+      "kind": "category",
+      "parent": "garment",
+      "lexical_mappings": []
+    },
+    "material": {
+      "label": "Material",
+      "kind": "attribute",
+      "parent": "attribute",
+      "lexical_mappings": []
+    },
+    "material_cotton": {
+      "label": "Cotton",
+      "kind": "value",
+      "parent": "material",
+      "lexical_mappings": [
+        "cotton"
+      ]
+    },
+    "material_denim": {
+      "label": "Denim",
+      "kind": "value",
+      "parent": "material",
+      "lexical_mappings": [
+        "denim"
+      ]
+    },
+    "material_leather": {
+      "label": "Leather",
+      "kind": "value",
+      "parent": "material",
+      "lexical_mappings": [
+        "leather"
+      ]
+    },
+    "material_polyester": {
+      "label": "Polyester",
+      "kind": "value",
+      "parent": "material",
+      "lexical_mappings": [
+        "polyester"
+      ]
+    },
+    "material_silk": {
+      "label": "Silk",
+      "kind": "value",
+      "parent": "material",
+      "lexical_mappings": [
+        "silk"
+      ]
+    },
+    "material_wool": {
+      "label": "Wool",
+      "kind": "value",
+      "parent": "material",
+      "lexical_mappings": [
+        "wool"
+      ]
+    },
+    "neckline": {
+      "label": "Neckline",
+      "kind": "attribute",
+      "parent": "attribute",
+      "lexical_mappings": []
+    },
+    "neckline_cold_shoulder": {
+      "label": "Cold Shoulder",
+      "kind": "value",
+      "parent": "neckline",
+      "lexical_mappings": [
+        "cold_shoulder"
+      ]
+    },
+    "neckline_crew_neck": {
+      "label": "Crew Neck",
+      "kind": "value",
+      "parent": "neckline",
+      "lexical_mappings": [
+        "crew_neck"
+      ]
+    },
+    "neckline_off_shoulder": {
+      "label": "Off Shoulder",
+      "kind": "value",
+      "parent": "neckline",
+      "lexical_mappings": [
+        "off_shoulder"
+      ]
+    },
+    "neckline_scoop_neck": {
+      "label": "Scoop Neck",
+      "kind": "value",
+      "parent": "neckline",
+      "lexical_mappings": [
+        "scoop_neck"
+      ]
+    },
+    "neckline_v_neck": {
+      "label": "V Neck",
+      "kind": "value",
+      "parent": "neckline",
+      "lexical_mappings": [
+        "v_neck"
+      ]
+    },
+    "outerwear": {
+      "label": "Outerwear",
+      "kind": "category",
+      "parent": "garment",
+      "lexical_mappings": []
+    },
+    "pants": {
+      "label": "Pants",
+      "kind": "category",
+      "parent": "lower_body",
+      "lexical_mappings": []
+    },
+    "pattern": {
+      "label": "Pattern",
+      "kind": "attribute",
+      "parent": "attribute",
+      "lexical_mappings": []
+    },
+    "pattern_animal_print": {
+      "label": "Animal Print",
+      "kind": "value",
+      "parent": "pattern",
+      "lexical_mappings": [
+        "animal_print"
+      ]
+    },
+    "pattern_floral": {
+      "label": "Floral",
+      "kind": "value",
+      "parent": "pattern",
+      "lexical_mappings": [
+        "floral"
+      ]
+    },
+    "pattern_geometric": {
+      "label": "Geometric",
+      "kind": "value",
+      "parent": "pattern",
+      "lexical_mappings": [
+        "geometric"
+      ]
+    },
+    "pattern_solid": {
+      "label": "Solid",
+      "kind": "value",
+      "parent": "pattern",
+      "lexical_mappings": [
+        "solid"
+      ]
+    },
+    "pattern_striped": {
+      "label": "Striped",
+      "kind": "value",
+      "parent": "pattern",
+      "lexical_mappings": [
+        "striped"
+      ]
+    },
+    "sandals": {
+      "label": "Sandals",
+      "kind": "category",
+      "parent": "footwear",
+      "lexical_mappings": []
+    },
+    "shirt": {
+      "label": "Shirt",
+      "kind": "category",
+      "parent": "upper_body",
+      "lexical_mappings": []
+    },
+    "shorts": {
+      "label": "Shorts",
+      "kind": "category",
+      "parent": "lower_body",
+      "lexical_mappings": []
+    },
+    "skirt": {
+      "label": "Skirt",
+      "kind": "category",
+      "parent": "lower_body",
+      "lexical_mappings": []
+    },
+    "sleeve_length": {
+      "label": "Sleeve Length",
+      "kind": "attribute",
+      "parent": "attribute",
+      "lexical_mappings": []
+    },
+    "sleeve_length_long_sleeve": {
+      "label": "Long Sleeve",
+      "kind": "value",
+      "parent": "sleeve_length",
+      "lexical_mappings": [
+        "long_sleeve"
+      ]
+    },
+    "sleeve_length_short_sleeve": {
+      "label": "Short Sleeve",
+      "kind": "value",
+      "parent": "sleeve_length",
+      "lexical_mappings": [
+        "short_sleeve"
+      ]
+    },
+    "sleeve_length_sleeveless": {
+      "label": "Sleeveless",
+      "kind": "value",
+      "parent": "sleeve_length",
+      "lexical_mappings": [
+        "sleeveless"
+      ]
+    },
+    "sleeve_length_three_quarter": {
+      "label": "Three Quarter",
+      "kind": "value",
+      "parent": "sleeve_length",
+      "lexical_mappings": [
+        "three_quarter",
+        "three_quarter_sleeve"
+      ]
+    },
+    "sleeve_length_unspecified": {
+      "label": "Unspecified",
+      "kind": "value",
+      "parent": "sleeve_length",
+      "lexical_mappings": [
+        "sleeve",
+        "unspecified"
+      ]
+    },
+    "sneakers": {
+      "label": "Sneakers",
+      "kind": "category",
+      "parent": "footwear",
+      "lexical_mappings": []
+    },
+    "t_shirt": {
+      "label": "T Shirt",
+      "kind": "category",
+      "parent": "upper_body",
+      "lexical_mappings": []
+    },
+    "top": {
+      "label": "Top",
+      "kind": "category",
+      "parent": "upper_body",
+      "lexical_mappings": []
+    },
+    "upper_body": {
+      "label": "Upper Body",
+      "kind": "category",
+      "parent": "garment",
+      "lexical_mappings": []
+    }
+  },
+  "terms": {
+    "button_up": {
+      "aliases": [
+        "button_down",
+        "button_front",
+        "buttoned"
+      ],
+      "languages": [
+        "en"
+      ],
+      "target": "closure_button"
+    },
+    "cold_shoulder": {
+      "aliases": [
+        "cut_out_shoulder",
+        "open_shoulder",
+        "shoulder_cutout"
+      ],
+      "languages": [
+        "en"
+      ],
+      "target": "neckline_cold_shoulder"
+    },
+    "crew_neck": {
+      "aliases": [
+        "crew",
+        "crewneck",
+        "round_neck"
+      ],
+      "languages": [
+        "en"
+      ],
+      "target": "neckline_crew_neck"
+    },
+    "denim": {
+      "aliases": [
+        "denim_fabric",
+        "jean_material",
+        "jeans"
+      ],
+      "languages": [
+        "en"
+      ],
+      "target": "material_denim"
+    },
+    "fitted": {
+      "aliases": [
+        "body_hugging",
+        "skinny",
+        "slim_fit",
+        "tight"
+      ],
+      "languages": [
+        "en"
+      ],
+      "target": "fit_slim"
+    },
+    "floral": {
+      "aliases": [
+        "botanical",
+        "flower_print",
+        "flowers"
+      ],
+      "languages": [
+        "en"
+      ],
+      "target": "pattern_floral"
+    },
+    "long_sleeve": {
+      "aliases": [
+        "full_sleeve"
+      ],
+      "languages": [
+        "en"
+      ],
+      "target": "sleeve_length_long_sleeve"
+    },
+    "loose_fit": {
+      "aliases": [
+        "loose",
+        "relaxed"
+      ],
+      "languages": [
+        "en"
+      ],
+      "target": "fit_loose"
+    },
+    "maxi": {
+      "aliases": [
+        "ankle_length",
+        "floor_length",
+        "long_length"
+      ],
+      "languages": [
+        "en"
+      ],
+      "target": "length_maxi"
+    },
+    "midi": {
+      "aliases": [
+        "below_knee",
+        "calf_length",
+        "mid_length"
+      ],
+      "languages": [
+        "en"
+      ],
+      "target": "length_midi"
+    },
+    "mini": {
+      "aliases": [
+        "above_knee",
+        "short_length"
+      ],
+      "languages": [
+        "en"
+      ],
+      "target": "length_mini"
+    },
+    "oversized_fit": {
+      "aliases": [
+        "baggy",
+        "oversized",
+        "relaxed_fit"
+      ],
+      "languages": [
+        "en"
+      ],
+      "target": "fit_oversized"
+    },
+    "regular_fit": {
+      "aliases": [
+        "regular"
+      ],
+      "languages": [
+        "en"
+      ],
+      "target": "fit_regular"
+    },
+    "short_sleeve": {
+      "aliases": [
+        "half_sleeve"
+      ],
+      "languages": [
+        "en"
+      ],
+      "target": "sleeve_length_short_sleeve"
+    },
+    "sleeve": {
+      "aliases": [
+        "arm_cover",
+        "manche",
+        "manga"
+      ],
+      "languages": [
+        "en",
+        "es",
+        "fr"
+      ],
+      "target": "sleeve_length_unspecified"
+    },
+    "sleeveless": {
+      "aliases": [
+        "no_sleeve",
+        "sans_manches",
+        "tank"
+      ],
+      "languages": [
+        "en",
+        "fr"
+      ],
+      "target": "sleeve_length_sleeveless"
+    },
+    "three_quarter_sleeve": {
+      "aliases": [
+        "3/4_sleeve",
+        "3_4_sleeve",
+        "three quarter sleeve"
+      ],
+      "languages": [
+        "en"
+      ],
+      "target": "sleeve_length_three_quarter"
+    },
+    "v_neck": {
+      "aliases": [
+        "v-neck",
+        "v_neckline",
+        "vneck"
+      ],
+      "languages": [
+        "en"
+      ],
+      "target": "neckline_v_neck"
+    }
+  }
+}
