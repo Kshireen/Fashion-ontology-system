@@ -69,7 +69,6 @@ class LexicalLayer:
             # Sleeve length — naye phrase-level terms
             LexicalTerm("long_sleeve", {"full_sleeve"}, {"en"}),
             LexicalTerm("short_sleeve", {"half_sleeve"}, {"en"}),
-            LexicalTerm("three_quarter_sleeve", {"3/4_sleeve", "3_4_sleeve"}, {"en"}),
         
             LexicalTerm("v_neck", {"v_neckline", "vneck", "v-neck"}, {"en"}),
             LexicalTerm("crew_neck", {"crew", "round_neck", "crewneck"}, {"en"}),
@@ -254,7 +253,7 @@ class ConceptLayer:
         
         # Attribute types
         attributes = {
-            "sleeve_length": ["sleeveless", "short_sleeve", "three_quarter", "long_sleeve"],
+            "sleeve_length": ["sleeveless", "short_sleeve", "three_quarter", "long_sleeve", "unspecified"],
             "neckline": ["crew_neck", "v_neck", "scoop_neck", "cold_shoulder", "off_shoulder"],
             "fit": ["slim", "regular", "oversized", "tailored", "loose"],
             "length": ["mini", "midi", "maxi", "knee_length", "ankle_length"],
@@ -271,7 +270,19 @@ class ConceptLayer:
                                 ConceptType.VALUE, parent=attr_type)
                 # Add lexical mapping
                 self.concepts[f"{attr_type}_{value}"].lexical_mappings.add(value)
-    
+
+        # Canonical vocabulary terms that differ from ontology value names.
+        for term, target in {
+            "sleeve": "sleeve_length_unspecified",
+            "oversized_fit": "fit_oversized",
+            "loose_fit": "fit_loose",
+            "fitted": "fit_slim",
+            "regular_fit": "fit_regular",
+            "three_quarter_sleeve": "sleeve_length_three_quarter",
+            "button_up": "closure_button",
+        }.items():
+            self.concepts[target].lexical_mappings.add(term)
+
     def _add_concept(self, id: str, name: str, type: ConceptType, parent: Optional[str] = None):
         """Add a concept to the ontology"""
         concept = Concept(id, name, type, parent)
@@ -399,7 +410,11 @@ class MultimodalFeatureExtractor:
                 concept = self.concept_layer.concepts[concept_id]
                 if concept.parent and concept.parent in self.concept_layer.concepts:
                     parent_concept = self.concept_layer.concepts[concept.parent]
-                    feature_map[parent_concept.id] = concept_id
+                    # A generic sleeve mention must not erase a specific length.
+                    if concept_id == "sleeve_length_unspecified":
+                        feature_map.setdefault(parent_concept.id, concept_id)
+                    else:
+                        feature_map[parent_concept.id] = concept_id
         
         # Step 3: Create instance
         instance = ProductInstance(
