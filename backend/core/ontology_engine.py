@@ -11,12 +11,21 @@ from dataclasses import dataclass, field
 from enum import Enum
 import json
 from collections import defaultdict
-import re
 
 if __package__:
-    from .ontology.loader import load_ontology
+    from .ontology.loader import load_release
+    from .ontology.compiler import CompiledOntology, compile_phrases, compile_release, normalize
 else:  # Direct execution of the standalone demo.
-    from ontology.loader import load_ontology
+    from ontology.loader import load_release
+    from ontology.compiler import CompiledOntology, compile_phrases, compile_release, normalize
+
+
+def _release(definitions):
+    if definitions is None:
+        return load_release()
+    if isinstance(definitions, CompiledOntology):
+        return definitions
+    return compile_release(definitions)
 
 
 # LAYER 1: LEXICAL LAYER
@@ -31,12 +40,12 @@ class LexicalTerm:
     def matches(self, text: str) -> bool:
         """Check if text matches this term or its aliases"""
         normalized = self._normalize(text)
-        return normalized in {self.canonical_form, *self.aliases, *self.variations}
+        return any(normalized == normalize(v) for v in (self.canonical_form, *self.aliases, *self.variations))
     
     @staticmethod
     def _normalize(text: str) -> str:
         """Normalize text for comparison"""
-        return text.lower().strip().replace('-', '_').replace(' ', '_')
+        return normalize(text)
     
 
 class LexicalLayer:
@@ -46,126 +55,36 @@ class LexicalLayer:
     """
     
     def __init__(self, *, definitions=None):
-        self.terms: Dict[str, LexicalTerm] = {}
-        self.reverse_index: Dict[str, str] = {}
-        if definitions is None:
-            definitions = load_ontology()
-        for name, record in definitions["terms"].items():
-            self.add_term(LexicalTerm(name, set(record["aliases"]), set(record["languages"])))
+        release = _release(definitions)
+        self.terms = {
+            name: LexicalTerm(name, set(record["aliases"]), set(record["languages"]))
+            for name, record in release.terms.items()
+        }
+        self._phrases = release.phrases
+
+    @property
+    def reverse_index(self):
+        return self._phrases.owners
 
     def add_term(self, term: LexicalTerm):
-        """Add a term to the lexical layer"""
-        self.terms[term.canonical_form] = term
-        self.reverse_index[term.canonical_form] = term.canonical_form
+        """Validate a local vocabulary edit before replacing the phrase index."""
+        updated = {**self.terms, term.canonical_form: term}
+        phrases = compile_phrases((key, item.aliases) for key, item in updated.items())
+        self.terms = updated
+        self._phrases = phrases
 
-
-
-
-        
-        for alias in term.aliases:
-            self.reverse_index[alias] = term.canonical_form
-    
     def normalize(self, text: str) -> str:
-        """Normalize text to canonical form"""
-        normalized = LexicalTerm._normalize(text)
+        normalized = normalize(text)
         return self.reverse_index.get(normalized, normalized)
-    
-    # def extract_terms(self, text: str) -> List[str]:
-    #     """Extract and normalize terms from text"""
-    #     words = re.findall(r'\w+', text.lower())
-    #     # Try multi-word combinations first
-    #     terms = []
-    #     i = 0
-    #     while i < len(words):
-    #         # Try 3-word, 2-word, then 1-word combinations
-    #         for n in [3, 2, 1]:
-    #             if i + n <= len(words):
-    #                 phrase = '_'.join(words[i:i+n])
-    #                 if phrase in self.reverse_index:
-    #                     terms.append(self.normalize(phrase))
-    #                     i += n
-    #                     break
-    #         else:
-    #             i += 1
-    #     return list(set(terms))
 
     def has_term(self, text: str) -> bool:
-        """
-        Check whether a lexical term (or alias) exists in the vocabulary.
-        """
-        normalized = LexicalTerm._normalize(text)
-        return normalized in self.reverse_index
-    
-    
+        return normalize(text) in self.reverse_index
 
     def extract_terms(self, text: str) -> List[str]:
-        """
-            Extract lexical terms using greedy longest-match.
+        """Return greedy longest matches in order of first occurrence."""
+        return self._phrases.extract(text)
 
-                 Priority:
-                    1. Trigram
-                    2. Bigram
-                    3. Unigram
 
-                 Examples
-                --------
-                    "Three Quarter Sleeve Floral Shirt"
-                         -> ["three_quarter_sleeve", "floral"]
-
-                    "Short Sleeve Loose Fit Shirt"
-                        -> ["short_sleeve", "loose_fit"]
-
-                    "Long Sleeve Button Up Casual Shirt"
-                        -> ["long_sleeve", "button_up"]
-
-                    "Oversized Denim Jacket"
-                        -> ["oversized_fit", "denim"]
-         """
-
-        import re
-
-        # Better tokenizer than split()
-        words = re.findall(r"[a-z0-9]+", text.lower())
-
-        terms = []
-        i = 0
-
-        while i < len(words):
-
-            # ==========================================================
-            # 1. Try Trigram
-            # ==========================================================
-            if i + 2 < len(words):
-                trigram = f"{words[i]}_{words[i+1]}_{words[i+2]}"
-
-                if self.has_term(trigram):
-                    terms.append(self.normalize(trigram))
-                    i += 3
-                    continue
-
-            # ==========================================================
-            # 2. Try Bigram
-            # ==========================================================
-            if i + 1 < len(words):
-                bigram = f"{words[i]}_{words[i+1]}"
-
-                if self.has_term(bigram):
-                    terms.append(self.normalize(bigram))
-                    i += 2
-                    continue
-
-            # ==========================================================
-            # 3. Try Unigram
-            # ==========================================================
-            unigram = words[i]
-
-            if self.has_term(unigram):
-                terms.append(self.normalize(unigram))
-
-            i += 1
-
-        # Remove duplicates while preserving order
-        return list(dict.fromkeys(terms))
 # LAYER 2: CONCEPT LAYER (ONTOLOGY)
 
 class ConceptType(Enum):
@@ -200,11 +119,11 @@ class ConceptLayer:
     def __init__(self, *, definitions=None):
         self.concepts: Dict[str, Concept] = {}
         self.root_concepts: Set[str] = set()
-        if definitions is None:
-            definitions = load_ontology()
+        release = _release(definitions)
+        self._targets = release.targets
 
         # Resolve edges after all nodes exist, independently of JSON key order.
-        for key, record in definitions["concepts"].items():
+        for key, record in release.concepts.items():
             self.concepts[key] = Concept(
                 key, record["label"], ConceptType(record["kind"]), record["parent"],
                 lexical_mappings=set(record["lexical_mappings"]),
@@ -214,20 +133,9 @@ class ConceptLayer:
                 self.root_concepts.add(key)
             else:
                 self.concepts[concept.parent].add_child(key)
-        for term, record in definitions["terms"].items():
+        for term, record in release.terms.items():
             self.concepts[record["target"]].lexical_mappings.add(term)
 
-    def _add_concept(self, id: str, name: str, type: ConceptType, parent: Optional[str] = None):
-        """Add a concept to the ontology"""
-        concept = Concept(id, name, type, parent)
-        self.concepts[id] = concept
-        
-        if parent:
-            if parent in self.concepts:
-                self.concepts[parent].add_child(id)
-        else:
-            self.root_concepts.add(id)
-    
     def get_concept_path(self, concept_id: str) -> List[str]:
         """Get the full path from root to concept"""
         path = []
@@ -242,11 +150,8 @@ class ConceptLayer:
     
     def find_concept_by_lexical(self, lexical_term: str) -> List[str]:
         """Find concepts that map to a lexical term"""
-        matches = []
-        for concept_id, concept in self.concepts.items():
-            if lexical_term in concept.lexical_mappings or lexical_term == concept.id:
-                matches.append(concept_id)
-        return matches
+        target = self._targets.get(lexical_term)
+        return [target] if target is not None else []
 
 
 # LAYER 3: INSTANCE LAYER
@@ -308,7 +213,8 @@ class MultimodalFeatureExtractor:
     """
     
     def __init__(self, *, ontology_path=None):
-        definitions = load_ontology(ontology_path)
+        definitions = load_release(ontology_path)
+        self.ontology_version = definitions.release
         self.lexical_layer = LexicalLayer(definitions=definitions)
         self.concept_layer = ConceptLayer(definitions=definitions)
         self.instance_layer = InstanceLayer()
