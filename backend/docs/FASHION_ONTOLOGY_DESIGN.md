@@ -1,10 +1,10 @@
 # Fashion ontology engine
 
-Proposed design for the first commercial catalog enrichment release. The [legacy snapshot](ontology-legacy.json) is the frozen migration fixture. The compatibility loader now reads [runtime definitions](../core/ontology/definitions/ontology.json). The schema validator and compiler support the legacy profile. Category applicability and contextual resolution remain planned.
+This document combines implemented behavior with the proposed commercial architecture. The [legacy snapshot](ontology-legacy.json) is the frozen migration fixture. The [release manifest](../core/ontology/releases/manifest.json) selects the current runtime snapshot. The [release guide](ONTOLOGY_RELEASES.md) explains publishing, activation, replay and rollback.
 
 ### Loading a release
 
-Edit the runtime JSON and restart the workers to pick up changes. Each extractor reads the file once at construction. A trusted offline caller can pass `MultimodalFeatureExtractor(ontology_path=path)` to evaluate another release. Keep this filesystem path out of request data.
+Edit the [draft](../core/ontology/definitions/ontology.json), compare it against the newest published release, then publish and activate it. Each extractor pins the release at construction. A trusted offline caller can pass `MultimodalFeatureExtractor(ontology_path=path)` for an unpublished draft or `ontology_version="0.3.0"` for an archived snapshot. Keep filesystem paths out of request data.
 
 Add a canonical term under `terms` with an existing concept ID as `target`, plus lists for `aliases` and `languages`. Use lowercase underscore-separated phrases for compatibility with the current tokenizer. The loader derives canonical links from targets. The concept field `lexical_mappings` preserves additional direct lookup names. Definitions can appear in any order. Invalid references and cycles fail startup.
 
@@ -46,7 +46,7 @@ Release 0.4.0 is a curated starting vocabulary. It contains 110 product categori
 - Category detection skips a shorter category embedded in an incompatible attribute phrase. Cap sleeve does not make a dress a cap. Hoop earrings can still supply both a category and an earring style.
 - The seed is English-first with selected French, Spanish and Hindi terms. It does not translate arbitrary text. Multiple materials and colors still trigger review under the single-value output contract. Category discovery and automatic publication remain out of scope.
 
-**Maintaining the seed.** Edit the runtime JSON. Give each value an owning attribute, a canonical term, and at least one applicable category. Add plural forms explicitly. Check category names against attribute phrases in realistic titles. The seed tests exercise ID continuity, lookup and search for every spelling, category resolution, representative product descriptions and ambiguous evidence. These checks measure defined vocabulary coverage. Accuracy on retailer data requires a separate labeled evaluation.
+**Maintaining the seed.** Edit the draft JSON. Give each value an owning attribute, a canonical term, and at least one applicable category. Add plural forms explicitly. Check category names against attribute phrases in realistic titles. The seed tests exercise ID continuity, lookup and search for every spelling, category resolution, representative product descriptions and ambiguous evidence. These checks measure defined vocabulary coverage. Accuracy on retailer data requires a separate labeled evaluation.
 
 ### Phase 1.5 resolution contract
 

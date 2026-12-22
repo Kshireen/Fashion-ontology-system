@@ -1,0 +1,28 @@
+{
+  "active": "0.4.0",
+  "releases": {
+    "0.1.0": {
+      "digest": "8bb3d5a9232eb0d864b2ebb7cb10dbab6af966fdfed9c42cb26f482b409dd6d5",
+      "source_commit": "c8c3664a431b4783f12ea3ca71ddace879f203c4"
+    },
+    "0.2.0": {
+      "digest": "eb3424b622dd98c25f6e7ca75ccad84945af9ec5839574236c3ae843469f917c",
+      "source_commit": "17b81901dd1753153a210c78311fa0133adb3384"
+    },
+    "0.3.0": {
+      "digest": "a48ac36223dcd44c84b0626846daf0871fda044dd690a6421ec19938d02e0f6e",
+      "source_commit": "121ed0f4b2d694ce4334c7211bbd42c6150afd51"
+    },
+    "0.4.0": {
+      "digest": "47825747000ceb585223ca3856b5229683ca63d1535ef324d8dc3242eafc83f2",
+      "source_commit": "6dfa67c82cc68e3020a89dafd7ce7b95fa921770"
+    }
+  },
+  "history": [
+    {
+      "action": "bootstrap",
+      "version": "0.4.0",
+      "note": "Imported historical definitions from Git. Earlier deployment events are unknown."
+    }
+  ]
+}

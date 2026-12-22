@@ -1,5 +1,7 @@
 """Build read-only indexes without retaining references to editable input."""
 
+import hashlib
+import json
 import unicodedata
 from dataclasses import dataclass
 from types import MappingProxyType
@@ -118,6 +120,7 @@ def _compile_policies(data):
 @dataclass(frozen=True)
 class CompiledOntology:
     release: str
+    digest: str
     concepts: Mapping[str, Mapping]
     terms: Mapping[str, Mapping]
     phrases: PhraseIndex
@@ -134,6 +137,12 @@ def _freeze_records(records):
         })
         for key, record in records.items()
     })
+
+
+def content_digest(data):
+    """Hash the full release document, independent of whitespace and object key order."""
+    canonical = json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def compile_release(data):
@@ -159,5 +168,5 @@ def compile_release(data):
     category_phrases = compile_phrases(
         (key, [concepts[key]["label"], *aliases.get(key, [])]) for key in policies
     )
-    return CompiledOntology(data["release"], concepts, terms, phrases,
+    return CompiledOntology(data["release"], content_digest(data), concepts, terms, phrases,
                             MappingProxyType(targets), policies, category_phrases)

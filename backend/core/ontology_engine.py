@@ -225,8 +225,8 @@ class MultimodalFeatureExtractor:
     Orchestrates feature extraction across all three layers
     """
     
-    def __init__(self, *, ontology_path=None):
-        definitions = load_release(ontology_path)
+    def __init__(self, *, ontology_path=None, ontology_version=None):
+        definitions = load_release(ontology_path, version=ontology_version)
         self.ontology_version = definitions.release
         self.resolver = ContextResolver(definitions)
         self.lexical_layer = LexicalLayer(definitions=definitions)

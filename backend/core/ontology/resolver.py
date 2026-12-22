@@ -115,6 +115,7 @@ class ContextResolver:
             }
         return features, list(terms), {
             "ontology_version": self.release.release,
+            "ontology_digest": self.release.digest,
             "category": category,
             "decisions": decisions,
         }
