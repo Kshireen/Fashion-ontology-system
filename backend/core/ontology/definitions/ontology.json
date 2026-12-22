@@ -1,8 +1,24 @@
 {
   "schema_version": 2,
-  "release": "0.2.0",
+  "release": "0.3.0",
   "profile": "relational",
   "category_root": "garment",
+  "category_aliases": {
+    "shirt": ["shirts"],
+    "blouse": ["blouses"],
+    "t_shirt": ["t shirts", "tshirt", "tshirts"],
+    "dress": ["dresses"],
+    "top": ["tops"],
+    "pants": ["trousers"],
+    "skirt": ["skirts"],
+    "jacket": ["jackets"],
+    "coat": ["coats"],
+    "cardigan": ["cardigans"],
+    "blazer": ["blazers"],
+    "sneakers": ["sneaker", "high top sneakers", "low top sneakers"],
+    "boots": ["boot"],
+    "sandals": ["sandal"]
+  },
   "relationships": [
     {"source": "shirt", "type": "shares_features_with", "target": "jacket"},
     {"source": "shirt", "type": "shares_features_with", "target": "blouse"}

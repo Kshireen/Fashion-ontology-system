@@ -121,6 +121,7 @@ class CompiledOntology:
     phrases: PhraseIndex
     targets: Mapping[str, str]
     policies: Mapping[str, CategoryPolicy]
+    category_phrases: PhraseIndex
 
 
 def _freeze_records(records):
@@ -151,5 +152,10 @@ def compile_release(data):
             bind(mapping, key)
     for key, term in terms.items():
         bind(key, term["target"])
+    policies = _compile_policies(data)
+    aliases = data.get("category_aliases", {})
+    category_phrases = compile_phrases(
+        (key, [concepts[key]["label"], *aliases.get(key, [])]) for key in policies
+    )
     return CompiledOntology(data["release"], concepts, terms, phrases,
-                            MappingProxyType(targets), _compile_policies(data))
+                            MappingProxyType(targets), policies, category_phrases)

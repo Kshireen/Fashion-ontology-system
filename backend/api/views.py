@@ -115,6 +115,9 @@ class FeatureExtractionView(APIView):
                 }
             }
             
+            if request.query_params.get("explain") == "true":
+                response_data["data"]["resolution"] = instance.resolution
+
             return Response(response_data, status=status.HTTP_200_OK)
             
         except Exception as e:
@@ -219,6 +222,8 @@ class CSVUploadView(APIView):
                         'product_name': str(row.get('product_name', '')),
                         'description': str(row.get('description', '')),
                         'category_id': str(row.get('category_id', '')),
+                        'category_name': str(row.get('category_name', '')),
+                        'meta_info': str(row.get('meta_info', '')),
                         'department_id': str(row.get('department_id', '')),
                         'brand': str(row.get('brand', '')),
                         'feature_image': str(row.get('feature_image', ''))

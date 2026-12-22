@@ -14,9 +14,11 @@ from collections import defaultdict
 
 if __package__:
     from .ontology.loader import load_release
+    from .ontology.resolver import ContextResolver
     from .ontology.compiler import CompiledOntology, compile_phrases, compile_release, normalize
 else:  # Direct execution of the standalone demo.
     from ontology.loader import load_release
+    from ontology.resolver import ContextResolver
     from ontology.compiler import CompiledOntology, compile_phrases, compile_release, normalize
 
 
@@ -187,6 +189,7 @@ class ProductInstance:
     # Metadata
     confidence_scores: Dict[str, float] = field(default_factory=dict)
     extraction_timestamp: Optional[str] = None
+    resolution: Dict = field(default_factory=dict)
 
 
 class InstanceLayer:
@@ -225,49 +228,16 @@ class MultimodalFeatureExtractor:
     def __init__(self, *, ontology_path=None):
         definitions = load_release(ontology_path)
         self.ontology_version = definitions.release
+        self.resolver = ContextResolver(definitions)
         self.lexical_layer = LexicalLayer(definitions=definitions)
         self.concept_layer = ConceptLayer(definitions=definitions)
         self.instance_layer = InstanceLayer()
     
     def extract_features(self, product_data: Dict) -> ProductInstance:
-        """
-        Extract features from product data (text + image)
-        Steps:
-        1. Extract raw terms from text (Lexical Layer)
-        2. Map terms to concepts (Concept Layer)
-        3. Create product instance (Instance Layer)
-        """
-        
-        # Step 1: Lexical extraction
-        # text = f"{product_data.get('name', '')} {product_data.get('description', '')}"
-        text = " ".join(filter(None, [
-            product_data.get("product_name", ""),
-            product_data.get("description", ""),
-            product_data.get("meta_info", ""),
-        ]))
-
-        print("=" * 80)
-        print("TEXT SENT TO LEXICAL:")
-        print(repr(text))
-
-        lexical_terms = self.lexical_layer.extract_terms(text)
-        print("LEXICAL TERMS:", lexical_terms)
-        
-        # Step 2: Concept mapping
-        feature_map = {}
-        for term in lexical_terms:
-            concepts = self.concept_layer.find_concept_by_lexical(term)
-            for concept_id in concepts:
-                concept = self.concept_layer.concepts[concept_id]
-                if concept.parent and concept.parent in self.concept_layer.concepts:
-                    parent_concept = self.concept_layer.concepts[concept.parent]
-                    # A generic sleeve mention must not erase a specific length.
-                    if concept_id == "sleeve_length_unspecified":
-                        feature_map.setdefault(parent_concept.id, concept_id)
-                    else:
-                        feature_map[parent_concept.id] = concept_id
-        
-        # Step 3: Create instance
+        """Resolve text by field and index only accepted values for search."""
+        feature_map, lexical_terms, resolution = self.resolver.resolve(
+            product_data, self.lexical_layer
+        )
         instance = ProductInstance(
             id=product_data['product_id'],
             name=product_data.get('product_name', ''),
@@ -277,7 +247,8 @@ class MultimodalFeatureExtractor:
             description=product_data.get('description', ''),
             image_url=product_data.get('feature_image', ''),
             features=feature_map,
-            raw_textual_features=lexical_terms
+            raw_textual_features=lexical_terms,
+            resolution=resolution
         )
         
         self.instance_layer.add_instance(instance)

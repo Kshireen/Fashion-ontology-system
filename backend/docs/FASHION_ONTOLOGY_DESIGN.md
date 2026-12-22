@@ -12,7 +12,7 @@ Run `python -m unittest discover -s core/ontology -v` from the backend directory
 
 ### Schema version 2 and category policies
 
-The current release is `0.2.0`. It uses profile `relational` and extends the version 1 fields with `category_root`, `applicability` and `relationships`. The version 1 loader remains available for historical inputs and produces no category policies.
+The current release is `0.3.0`. It uses profile `relational` and extends the version 1 fields with `category_root`, `applicability`, `relationships` and optional `category_aliases`. The version 1 loader remains available for historical inputs and produces no category policies.
 
 The existing category parent encodes **is a**. The parent of a value encodes **value of**. The product tree starts at `garment`, so the synthetic `attribute` display root is excluded. Applicability records bind a category to an attribute. The closest explicit rule wins, independent of record order. A rule carries the category that declared it. A symmetric `shares_features_with` link is descriptive only. It is neither transitive nor inherited and cannot override a rule.
 
@@ -24,7 +24,17 @@ The existing category parent encodes **is a**. The parent of a value encodes **v
 | Sneakers → material | allowed | garment |
 | Sneakers → fit | unconfigured | none |
 
-These are initial catalog policies for evaluation. Required means coverage is expected, including an explicit sleeveless value where appropriate. It does not justify inventing a prediction. A missing rule remains unresolved. Phase 1.4 exposes policies to Python callers. The legacy extraction and HTTP responses are unchanged. Category resolution, filtering and missing-feature reporting belong to Phase 1.5.
+These are initial catalog policies for evaluation. Required means coverage is expected, including an explicit sleeveless value where appropriate. It does not justify inventing a prediction. A missing rule remains unresolved.
+
+### Phase 1.5 resolution contract
+
+Use `POST /api/extract/?explain=true` with a product such as `{"product_id":"P1","product_name":"White sneakers with protective sleeve packaging"}`. The additional `data.resolution` object contains the release version, category evidence and decisions keyed by attribute. The example returns category `sneakers` and a rejected sleeve length inherited from `footwear`. Without the flag, the response shape stays the same. The accepted values can change. Search, batch and CSV processing use those same accepted values.
+
+1. The resolver recognizes exact internal category IDs, category labels, explicit aliases and title phrases. It retains the caller's category ID separately. Title category matching stops at the first standalone English “with”. Compatible ancestors yield to the most specific category. Competing categories send observed attributes for review.
+2. Title, description and meta_info are matched independently. Each candidate keeps its source fields and canonical terms. Forbidden values are rejected. Unconfigured attributes on known categories require review. Unknown categories retain the existing unscoped fallback for single values, marked `legacy_unscoped`.
+3. Specific sleeve lengths supersede generic mentions. A required sleeve length with only a generic mention is missing. Other distinct candidates for one attribute require review. Only accepted decisions enter the feature map. Review is a status in memory, without a persistent queue.
+
+This first resolver has no retailer mapping service, visual evidence, general negation model or multi-value export. Ambiguous title words can cause category conflicts. Run `python manage.py test api.test_resolution core.ontology` with the web dependencies installed.
 
 ```python
 from core.ontology_engine import ConceptLayer

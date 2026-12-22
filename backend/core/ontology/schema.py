@@ -30,6 +30,8 @@ def validate_schema(data):
     if type(version_id) is not int or version_id not in (1, 2):
         raise ValueError("schema_version: expected integer 1 or 2")
     extra = ("category_root", "applicability", "relationships") if version_id == 2 else ()
+    if version_id == 2 and "category_aliases" in data:
+        extra += ("category_aliases",)
     _fields(data, "release", "schema_version", "profile", "release", "concepts", "terms", *extra)
     profile = "relational" if version_id == 2 else "legacy"
     if data["profile"] != profile:
@@ -110,6 +112,14 @@ def _validate_relationships(data):
         key = pending.pop()
         categories.add(key)
         pending.extend(children.get(key, ()))
+
+    aliases = data.get("category_aliases", {})
+    if not isinstance(aliases, dict):
+        raise ValueError("category_aliases: expected object")
+    for category, names in aliases.items():
+        if category not in categories:
+            raise ValueError(f"category_aliases.{category}: expected product category")
+        _strings(names, f"category_aliases.{category}")
 
     for field in ("applicability", "relationships"):
         if not isinstance(data[field], list):
