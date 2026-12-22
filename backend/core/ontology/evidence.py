@@ -5,6 +5,7 @@ import json
 import sqlite3
 from contextlib import closing
 
+from .compiler import normalize
 from .discovery import discover
 from .resolver import ContextResolver
 
@@ -37,8 +38,10 @@ class EvidenceStore:
         category = self.resolver.resolve_category(product)
         context = category["id"] or category["status"]
         observations = discover(product, self.release)
+        label = normalize(str(product.get("category_name") or ""))
         return item, [
-            (self.release.digest, item, o["phrase"], o["field"], o["occurrences"], context, retailer)
+            (self.release.digest, item, o["phrase"], o["field"], o["occurrences"], context, retailer,
+             int(o["field"] == "category_name" and o["phrase"] == label))
             for o in observations
         ]
 
@@ -46,28 +49,33 @@ class EvidenceStore:
         """Refresh each input identity atomically. An empty result clears stale evidence."""
         count = 0
         with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS observations (
                 digest TEXT NOT NULL, item TEXT NOT NULL, phrase TEXT NOT NULL,
                 field TEXT NOT NULL, occurrences INTEGER NOT NULL, category TEXT NOT NULL,
-                retailer TEXT, PRIMARY KEY (digest, item, phrase, field)
+                retailer TEXT, exact_label INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (digest, item, phrase, field)
             ) WITHOUT ROWID""")
+            if not _has_labels(db):
+                db.execute("ALTER TABLE observations ADD COLUMN exact_label INTEGER NOT NULL DEFAULT 0")
             db.execute("""CREATE INDEX IF NOT EXISTS by_phrase
                           ON observations(digest, phrase, item)""")
             for product in products:
                 item, rows = self._rows(product)
                 db.execute("DELETE FROM observations WHERE digest=? AND item=?",
                            (self.release.digest, item))
-                db.executemany("INSERT INTO observations VALUES (?,?,?,?,?,?,?)", rows)
+                db.executemany("INSERT INTO observations VALUES (?,?,?,?,?,?,?,?)", rows)
                 count += 1
         return count
 
-    def report(self, min_products=2, limit=50):
+    def report(self, min_products=2, limit=50, *, include_labels=False):
         if min_products < 1 or not 1 <= limit <= 1000:
             raise ValueError("min_products must be positive and limit must be 1 to 1000")
         digest = self.release.digest
         candidates = []
         with closing(sqlite3.connect(self.path)) as db:
             db.execute("BEGIN")
+            labels = include_labels and _has_labels(db)
             ranked = db.execute("""
                 SELECT phrase, COUNT(DISTINCT item) AS products, SUM(occurrences),
                        COUNT(DISTINCT retailer) AS retailers
@@ -90,5 +98,14 @@ class EvidenceStore:
                     occurrences=occurrences, field_occurrences=fields,
                     category_products=categories,
                 ))
+                if include_labels:
+                    candidates[-1]["exact_label_products"] = db.execute("""
+                        SELECT COUNT(*) FROM observations
+                        WHERE digest=? AND phrase=? AND exact_label=1
+                    """, (digest, phrase)).fetchone()[0] if labels else 0
         return {"ontology_version": self.release.release, "ontology_digest": digest,
                 "min_products": min_products, "candidates": candidates}
+
+
+def _has_labels(db):
+    return any(row[1] == "exact_label" for row in db.execute("PRAGMA table_info(observations)"))

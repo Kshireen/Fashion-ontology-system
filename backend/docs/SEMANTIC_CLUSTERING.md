@@ -1,6 +1,6 @@
 # Reviewing related fashion phrases
 
-Phase 1.9 groups the [discovery report](UNKNOWN_TERM_DISCOVERY.md) for one catalog and release. Use the result to prioritize human review. Similar phrases can describe different properties or claims. A group does not create synonyms, alter the ontology or change extraction.
+Phase 1.9 groups the [discovery report](UNKNOWN_TERM_DISCOVERY.md) for one catalog and release. Use the result to prioritize human review or run the [proposal generator](ONTOLOGY_PROPOSALS.md) on the same store. Similar phrases can describe different properties or claims. A group does not create synonyms, alter the ontology or change extraction.
 
 ## Run locally
 
