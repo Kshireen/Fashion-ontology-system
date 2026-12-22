@@ -27,6 +27,18 @@ class ResolutionAPITests(SimpleTestCase):
         self.assertEqual(resolution["category"]["id"], "shirt")
         self.assertEqual(resolution["decisions"]["sleeve_length"]["status"], "accepted")
 
+    def test_discovery_preview_does_not_modify_extraction(self):
+        product = {"product_id": "P2", "product_name": "Balletcore floral dress"}
+        baseline = self.client.post("/api/extract/?explain=true", product, format="json").json()["data"]
+        preview = self.client.post("/api/extract/?explain=true&discover=true",
+                                   product, format="json").json()["data"]
+        discovery = preview.pop("discovery")
+        self.assertEqual(preview, baseline)
+        self.assertEqual(discovery["ontology_digest"], baseline["resolution"]["ontology_digest"])
+        self.assertEqual(discovery["observations"], [
+            {"phrase": "balletcore", "field": "product_name", "occurrences": 1}])
+        self.assertNotIn("balletcore", self.engine.lexical_layer.terms)
+
     def test_batch_and_search_exclude_rejected_values(self):
         products = [{"product_id": "S1", "product_name": "Long sleeve shirt"},
                     {"product_id": "S2", "product_name": "Sneakers with long sleeve packaging"}]

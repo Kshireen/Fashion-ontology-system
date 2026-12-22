@@ -29,7 +29,7 @@ class ContextResolver:
             found[category] = None
         return list(found)
 
-    def _category(self, product):
+    def resolve_category(self, product):
         evidence = {}
         external = str(product.get("category_id") or "")
         if external in self.release.policies:
@@ -62,7 +62,7 @@ class ContextResolver:
         }
 
     def resolve(self, product, lexical_layer):
-        category = self._category(product)
+        category = self.resolve_category(product)
         policy = self.release.policies.get(category["id"])
         terms, observations = {}, {}
         for field in ("product_name", "description", "meta_info"):

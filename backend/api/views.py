@@ -16,6 +16,7 @@ from typing import Dict, List
 
 # Import our ontology engine
 from core.ontology_engine import MultimodalFeatureExtractor, ProductInstance
+from core.ontology.discovery import discover
 
 
 # Global extractor instance (in production, use proper dependency injection)
@@ -117,6 +118,13 @@ class FeatureExtractionView(APIView):
             
             if request.query_params.get("explain") == "true":
                 response_data["data"]["resolution"] = instance.resolution
+            if request.query_params.get("discover") == "true":
+                release = extractor.resolver.release
+                response_data["data"]["discovery"] = {
+                    "ontology_version": release.release,
+                    "ontology_digest": release.digest,
+                    "observations": discover(product_data, release),
+                }
 
             return Response(response_data, status=status.HTTP_200_OK)
             

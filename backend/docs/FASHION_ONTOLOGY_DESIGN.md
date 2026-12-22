@@ -58,6 +58,10 @@ Use `POST /api/extract/?explain=true` with a product such as `{"product_id":"P1"
 
 This first resolver has no retailer mapping service, visual evidence, general negation model or multi-value export. Ambiguous title words can cause category conflicts. Run `python manage.py test api.test_resolution core.ontology` with the web dependencies installed.
 
+### Phase 1.8 discovery
+
+The [discovery workflow](UNKNOWN_TERM_DISCOVERY.md) compares product fields with the compiled category and feature indexes. The API can preview unmatched phrases. Offline scans retain release-specific candidate evidence in a separate SQLite file. Discovery cannot edit a release or influence which features the resolver accepts.
+
 ```python
 from core.ontology_engine import ConceptLayer
 
