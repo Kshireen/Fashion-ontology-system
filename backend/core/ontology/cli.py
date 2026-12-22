@@ -7,6 +7,8 @@ import sqlite3
 from pathlib import Path
 
 from .changes import affected_products, diff_releases
+from .clustering import DEFAULT_THRESHOLD, MAX_CANDIDATES, cluster
+from .embeddings import MiniLM
 from .evidence import EvidenceStore
 from .loader import REGISTRY, load_ontology, load_release, read_manifest
 from .registry import activate, publish
@@ -30,7 +32,7 @@ def main():
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("history")
     commands.add_parser("verify")
-    for name in ("discover", "candidates"):
+    for name in ("discover", "candidates", "clusters"):
         cmd = commands.add_parser(name)
         cmd.add_argument("--store", type=Path, required=True, help="Dedicated catalog .sqlite3 file")
         cmd.add_argument("--version", help="Registered release, defaults to active")
@@ -39,6 +41,9 @@ def main():
         else:
             cmd.add_argument("--min-products", type=int, default=2)
             cmd.add_argument("--limit", type=int, default=50)
+            if name == "clusters":
+                cmd.add_argument("--model-dir", type=Path, required=True)
+                cmd.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD)
     for name in ("diff", "impact"):
         cmd = commands.add_parser(name)
         cmd.add_argument("before")
@@ -52,7 +57,7 @@ def main():
     args = parser.parse_args()
     root = args.directory
     try:
-        if args.action in ("discover", "candidates"):
+        if args.action in ("discover", "candidates", "clusters"):
             if args.store.suffix.lower() != ".sqlite3":
                 raise ValueError("Use a dedicated .sqlite3 file for discovery")
             release = load_release(version=args.version, directory=root)
@@ -64,7 +69,12 @@ def main():
             else:
                 if not args.store.is_file():
                     raise ValueError("Run discover first to create the catalog store")
+                if args.action == "clusters" and args.limit > MAX_CANDIDATES:
+                    raise ValueError(f"Clustering limit cannot exceed {MAX_CANDIDATES}")
                 result = store.report(args.min_products, args.limit)
+                if args.action == "clusters":
+                    result = cluster(result, release, MiniLM(args.model_dir), args.threshold)
+                    result["limit"] = args.limit
         elif args.action == "history":
             result = read_manifest(root)
         elif args.action == "verify":
