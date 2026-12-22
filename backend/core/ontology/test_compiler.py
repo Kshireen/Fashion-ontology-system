@@ -60,12 +60,12 @@ class CompilerTests(unittest.TestCase):
     def test_compiled_release_is_isolated(self):
         release = compile_release(self.data)
         self.data["terms"]["denim"]["aliases"].clear()
-        self.assertIn("jeans", release.terms["denim"]["aliases"])
+        self.assertIn("denim_fabric", release.terms["denim"]["aliases"])
         with self.assertRaises(TypeError):
             release.concepts["shirt"]["label"] = "Other"
         with self.assertRaises(TypeError):
             release.targets["denim"] = "shirt"
-        self.assertEqual(release.phrases.extract("jeans"), ["denim"])
+        self.assertEqual(release.phrases.extract("denim fabric"), ["denim"])
         layer = ConceptLayer(definitions=release)
         self.assertEqual(layer.find_concept_by_lexical("jeans"), ["jeans"])
         self.assertEqual(layer.find_concept_by_lexical("denim"), ["material_denim"])

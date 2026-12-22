@@ -12,7 +12,7 @@ Run `python -m unittest discover -s core/ontology -v` from the backend directory
 
 ### Schema version 2 and category policies
 
-The current release is `0.3.0`. It uses profile `relational` and extends the version 1 fields with `category_root`, `applicability`, `relationships` and optional `category_aliases`. The version 1 loader remains available for historical inputs and produces no category policies.
+The current release is `0.4.0`. It uses profile `relational` and extends the version 1 fields with `category_root`, `applicability`, `relationships` and optional `category_aliases`. The version 1 loader remains available for historical inputs and produces no category policies.
 
 The existing category parent encodes **is a**. The parent of a value encodes **value of**. The product tree starts at `garment`, so the synthetic `attribute` display root is excluded. Applicability records bind a category to an attribute. The closest explicit rule wins, independent of record order. A rule carries the category that declared it. A symmetric `shares_features_with` link is descriptive only. It is neither transitive nor inherited and cannot override a rule.
 
@@ -25,6 +25,28 @@ The existing category parent encodes **is a**. The parent of a value encodes **v
 | Sneakers → fit | unconfigured | none |
 
 These are initial catalog policies for evaluation. Required means coverage is expected, including an explicit sleeveless value where appropriate. It does not justify inventing a prediction. A missing rule remains unresolved.
+
+### Phase 1.6 seed coverage and migration
+
+Release 0.4.0 is a curated starting vocabulary. It contains 110 product categories including grouping nodes, 35 attribute families and 306 values. The synthetic attribute root brings the total to 452 concepts. There are 534 feature spellings (531 distinct after normalization), 241 normalized category phrases, 89 applicability rules and eight symmetric links. The historic `garment` ID remains the product root for compatibility with existing paths.
+
+| Product family | Examples of supported distinctions |
+|---|---|
+| Apparel and outerwear | Sleeve shape versus length, collar versus neckline, fit, cut, rise, leg shape, silhouette |
+| South Asian apparel | Saree, kurta, lehenga and dupatta with named crafts such as chikankari, ikat and zari |
+| Footwear | Toe shape, heel type and height, boot height, sole versus upper material |
+| Bags and accessories | Strap type, bag shape, watch movement, eyewear frame |
+| Jewellery | Metal, plating, gemstone, earring style and backing, ring style and chain type |
+| Shared attributes | Color, pattern, material, fabric structure, finish, style, occasion and closure |
+
+**Migration.** Existing concept IDs, parent paths and canonical targets remain stable. Re-extract affected rows before comparing catalogs across releases. The following changes affect the interpretation of text.
+
+- Jeans alone no longer implies denim. Ankle length and floor length have independent values. Tank alone no longer implies sleeveless.
+- Gold and silver without a qualifier are treated as color evidence. More specific phrases such as sterling silver, 18k gold and gold plated distinguish a stated metal from plating. These are text claims, not material verification.
+- Category detection skips a shorter category embedded in an incompatible attribute phrase. Cap sleeve does not make a dress a cap. Hoop earrings can still supply both a category and an earring style.
+- The seed is English-first with selected French, Spanish and Hindi terms. It does not translate arbitrary text. Multiple materials and colors still trigger review under the single-value output contract. Category discovery and automatic publication remain out of scope.
+
+**Maintaining the seed.** Edit the runtime JSON. Give each value an owning attribute, a canonical term, and at least one applicable category. Add plural forms explicitly. Check category names against attribute phrases in realistic titles. The seed tests exercise ID continuity, lookup and search for every spelling, category resolution, representative product descriptions and ambiguous evidence. These checks measure defined vocabulary coverage. Accuracy on retailer data requires a separate labeled evaluation.
 
 ### Phase 1.5 resolution contract
 
@@ -53,7 +75,7 @@ To add a category, declare a category node under a product parent. Add only the 
 
 The version 1 document requires exactly schema_version (integer 1), profile (legacy), release (numeric major.minor.patch), concepts and terms. A concept has label, kind, parent and lexical_mappings. A term has aliases, languages and target. IDs use lowercase ASCII letters, digits and single underscore separators, starting with a letter. Unknown fields, duplicate entries, bad references and cycles fail loading. A category can be a root or belong to a category. An attribute belongs to a category and a value belongs to an attribute.
 
-Use `load_release()` for immutable compiled records and `load_ontology()` for a validated editable copy. The extractor shares one compiled release between layers. Concept IDs, direct mappings and canonical term targets use a dictionary. Retail phrases use a token trie for greedy longest matches without a three-word limit. These are distinct namespaces. For example, raw jeans still normalizes to denim, while direct concept lookup for jeans resolves the garment.
+Use `load_release()` for immutable compiled records and `load_ontology()` for a validated editable copy. The extractor shares one compiled release between layers. Concept IDs, direct mappings and canonical term targets use a dictionary. Retail phrases use a token trie for greedy longest matches without a three-word limit. These are distinct namespaces. The frozen legacy profile maps jeans to denim. The current seed recognizes jeans only as a product category.
 
 Both vocabulary and input use Unicode NFKC, case folding and punctuation as separators. Distinct spellings of the same canonical term may converge. Two terms claiming the same normalized phrase fail compilation. This changes behavior for some Unicode inputs including ¾ sleeve. Local add_term edits rebuild only the local phrase index and do not publish a release or create new ontology links. Treat the compatibility concept objects as read-only. Recompile a release to change mappings.
 

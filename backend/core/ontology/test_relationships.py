@@ -26,7 +26,7 @@ class RelationshipTests(unittest.TestCase):
         jacket = self.graph.get_category_policy("jacket")
         self.assertEqual(shirt.parent, "upper_body")
         self.assertEqual(shirt.shares_features_with, ("blouse", "jacket"))
-        self.assertEqual(jacket.shares_features_with, ("shirt",))
+        self.assertEqual(jacket.shares_features_with, ("shacket", "shirt"))
         self.assertEqual(jacket.rules["sleeve_length"], AttributeRule("allowed", "outerwear"))
         with self.assertRaises(TypeError):
             shirt.rules["fit"] = None

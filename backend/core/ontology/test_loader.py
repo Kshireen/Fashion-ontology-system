@@ -18,7 +18,7 @@ class LoaderTests(unittest.TestCase):
     def test_legacy_graph_and_vocabulary(self):
         fixture = Path(__file__).resolve().parents[2] / "docs" / "ontology-legacy.json"
         legacy = json.loads(fixture.read_text(encoding="utf-8"))
-        engine = MultimodalFeatureExtractor()
+        engine = MultimodalFeatureExtractor(ontology_path=fixture)
         graph = engine.concept_layer
         self.assertEqual(graph.root_concepts, {"garment", "attribute"})
         self.assertEqual(graph.concepts.keys(), legacy["concepts"].keys())
@@ -47,16 +47,14 @@ class LoaderTests(unittest.TestCase):
     def test_custom_release_and_reordered_nodes(self):
         data = load_ontology()
         data["concepts"] = dict(reversed(data["concepts"].items()))
-        data["terms"]["cotton"] = {
-            "aliases": ["coton"], "languages": ["en", "fr"], "target": "material_cotton"
-        }
+        data["terms"]["cotton"]["aliases"].append("retailer_cotton")
         self.path.write_text(json.dumps(data), encoding="utf-8")
         custom = MultimodalFeatureExtractor(ontology_path=self.path)
         default = MultimodalFeatureExtractor()
         self.assertEqual(custom._build_concept_tree(), default._build_concept_tree())
-        self.assertFalse(default.lexical_layer.has_term("coton"))
+        self.assertFalse(default.lexical_layer.has_term("retailer_cotton"))
         with redirect_stdout(io.StringIO()):
-            product = custom.extract_features({"product_id": "p", "product_name": "Coton"})
+            product = custom.extract_features({"product_id": "p", "product_name": "Retailer cotton"})
         self.assertEqual(product.features, {"material": "material_cotton"})
 
     def test_invalid_release_fails_without_fallback(self):

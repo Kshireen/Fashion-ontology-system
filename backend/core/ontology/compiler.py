@@ -26,9 +26,9 @@ class PhraseIndex:
     edges: tuple[Mapping[str, int], ...]
     terminals: Mapping[int, str]
 
-    def extract(self, text):
+    def matches(self, text):
+        """Yield canonical matches and half-open spans in normalized token space."""
         words = normalize(text).split("_")
-        found = {}
         start = 0
         while start < len(words):
             state = 0
@@ -42,9 +42,11 @@ class PhraseIndex:
                     match = self.terminals[state]
                     end = pos + 1
             if match is not None:
-                found[match] = None
+                yield match, start, end
             start = end
-        return list(found)
+
+    def extract(self, text):
+        return list(dict.fromkeys(key for key, _, _ in self.matches(text)))
 
 
 def compile_phrases(entries):

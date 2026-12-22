@@ -18,7 +18,8 @@ class ResolverTests(unittest.TestCase):
         decision = item.resolution["decisions"]["sleeve_length"]
         self.assertEqual(decision["source_category"], "footwear")
         self.assertEqual(decision["status"], "rejected")
-        self.assertEqual(item.raw_textual_features, ["sleeve"])
+        self.assertEqual(item.raw_textual_features, ["white", "sleeve"])
+        self.assertEqual(item.features, {"color": "color_white"})
         self.assertNotIn("sleeve_length", item.features)
         self.assertFalse(self.engine.instance_layer.query_by_features(
             {"sleeve_length": "sleeve_length_unspecified"}))

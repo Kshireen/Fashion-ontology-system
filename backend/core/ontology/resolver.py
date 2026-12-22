@@ -8,6 +8,27 @@ class ContextResolver:
         self.release = release
         self.categories = release.category_phrases
 
+    def _title_categories(self, text):
+        # A category token can be part of a longer attribute phrase (cap sleeve).
+        # Keep compatible overlaps such as hoop earrings and block heels.
+        observations = {}
+        for term, start, end in self.release.phrases.matches(text):
+            attribute = self.release.concepts[self.release.targets[term]]["parent"]
+            for index in range(start, end):
+                observations[index] = (start, end, attribute)
+        found = {}
+        for category, start, end in self.categories.matches(text):
+            overlap = observations.get(start)
+            if overlap:
+                left, right, attribute = overlap
+                rule = self.release.policies[category].rules.get(attribute)
+                if right >= end and (left < start or right > end) and (
+                    rule is None or rule.mode == "forbidden"
+                ):
+                    continue
+            found[category] = None
+        return list(found)
+
     def _category(self, product):
         evidence = {}
         external = str(product.get("category_id") or "")
@@ -18,7 +39,9 @@ class ContextResolver:
             # A reference to a second item is weak evidence for the primary category.
             if field == "product_name":
                 text = normalize(text).split("_with_", 1)[0]
-            matches = self.categories.extract(text)
+                matches = self._title_categories(text)
+            else:
+                matches = self.categories.extract(text)
             if matches:
                 evidence[field] = matches
 

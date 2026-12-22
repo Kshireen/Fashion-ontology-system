@@ -36,6 +36,21 @@ class ResolutionAPITests(SimpleTestCase):
         search = self.client.post("/api/search/", query, format="json")
         self.assertEqual([p["product_id"] for p in search.json()["data"]["results"]], ["S1"])
 
+    def test_seed_categories_share_searchable_features(self):
+        ontology = self.client.get("/api/ontology/").json()["data"]
+        roots = ontology["concept_layer"]["garment"]["children"]
+        self.assertIn("earrings", roots["jewellery"]["children"])
+        self.assertIn("tote_bag", roots["bags"]["children"])
+        for key, title in [("B1", "Black leather tote bag"), ("F1", "Black ankle boots"),
+                           ("J1", "Gold-plated hoop earrings")]:
+            response = self.client.post("/api/extract/?explain=true", {
+                "product_id": key, "product_name": title
+            }, format="json")
+            data = response.json()["data"]
+            self.assertEqual(data["resolution"]["category"]["status"], "resolved")
+        result = self.client.post("/api/search/", {"query": {"color": "color_black"}}, format="json")
+        self.assertEqual({p["product_id"] for p in result.json()["data"]["results"]}, {"B1", "F1"})
+
     def test_csv_passes_category_name_and_metadata(self):
         csv = SimpleUploadedFile("sample.csv", (
             b"product_id,product_name,category_name,meta_info\n"
