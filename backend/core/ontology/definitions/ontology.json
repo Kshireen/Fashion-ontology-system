@@ -1,7 +1,32 @@
 {
-  "schema_version": 1,
-  "release": "0.1.0",
-  "profile": "legacy",
+  "schema_version": 2,
+  "release": "0.2.0",
+  "profile": "relational",
+  "category_root": "garment",
+  "relationships": [
+    {"source": "shirt", "type": "shares_features_with", "target": "jacket"},
+    {"source": "shirt", "type": "shares_features_with", "target": "blouse"}
+  ],
+  "applicability": [
+    {"category_id": "garment", "attribute_id": "material", "mode": "allowed"},
+    {"category_id": "garment", "attribute_id": "pattern", "mode": "allowed"},
+    {"category_id": "garment", "attribute_id": "closure", "mode": "allowed"},
+    {"category_id": "upper_body", "attribute_id": "sleeve_length", "mode": "allowed"},
+    {"category_id": "upper_body", "attribute_id": "neckline", "mode": "allowed"},
+    {"category_id": "upper_body", "attribute_id": "fit", "mode": "allowed"},
+    {"category_id": "upper_body", "attribute_id": "length", "mode": "allowed"},
+    {"category_id": "shirt", "attribute_id": "sleeve_length", "mode": "required"},
+    {"category_id": "outerwear", "attribute_id": "sleeve_length", "mode": "allowed"},
+    {"category_id": "outerwear", "attribute_id": "neckline", "mode": "allowed"},
+    {"category_id": "outerwear", "attribute_id": "fit", "mode": "allowed"},
+    {"category_id": "outerwear", "attribute_id": "length", "mode": "allowed"},
+    {"category_id": "lower_body", "attribute_id": "fit", "mode": "allowed"},
+    {"category_id": "lower_body", "attribute_id": "length", "mode": "allowed"},
+    {"category_id": "lower_body", "attribute_id": "sleeve_length", "mode": "forbidden"},
+    {"category_id": "lower_body", "attribute_id": "neckline", "mode": "forbidden"},
+    {"category_id": "footwear", "attribute_id": "sleeve_length", "mode": "forbidden"},
+    {"category_id": "footwear", "attribute_id": "neckline", "mode": "forbidden"}
+  ],
   "concepts": {
     "garment": {
       "label": "Garment",

@@ -121,6 +121,7 @@ class ConceptLayer:
         self.root_concepts: Set[str] = set()
         release = _release(definitions)
         self._targets = release.targets
+        self._policies = release.policies
 
         # Resolve edges after all nodes exist, independently of JSON key order.
         for key, record in release.concepts.items():
@@ -135,6 +136,15 @@ class ConceptLayer:
                 self.concepts[concept.parent].add_child(key)
         for term, record in release.terms.items():
             self.concepts[record["target"]].lexical_mappings.add(term)
+
+    def get_category_policy(self, category_id: str):
+        """Return immutable effective rules or None for unknown or legacy categories."""
+        return self._policies.get(category_id)
+
+    def get_attribute_rule(self, category_id: str, attribute_id: str):
+        """An unconfigured pair has no rule, distinct from an explicit prohibition."""
+        policy = self.get_category_policy(category_id)
+        return policy.rules.get(attribute_id) if policy else None
 
     def get_concept_path(self, concept_id: str) -> List[str]:
         """Get the full path from root to concept"""

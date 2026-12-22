@@ -71,12 +71,56 @@ def compile_phrases(entries):
 
 
 @dataclass(frozen=True)
+class AttributeRule:
+    mode: str
+    source_category: str
+
+
+@dataclass(frozen=True)
+class CategoryPolicy:
+    parent: str | None
+    shares_features_with: tuple[str, ...]
+    rules: Mapping[str, AttributeRule]
+
+
+def _compile_policies(data):
+    if data["schema_version"] == 1:
+        return MappingProxyType({})
+    children, local, related = {}, {}, {}
+    for key, node in data["concepts"].items():
+        if node["kind"] == "category":
+            children.setdefault(node["parent"], []).append(key)
+    for rule in data["applicability"]:
+        category = rule["category_id"]
+        local.setdefault(category, {})[rule["attribute_id"]] = AttributeRule(rule["mode"], category)
+    for edge in data["relationships"]:
+        a, b = edge["source"], edge["target"]
+        related.setdefault(a, []).append(b)
+        related.setdefault(b, []).append(a)
+
+    # Visit parents first. Each child gets its own copy of the effective rules.
+    policies = {}
+    pending = [data["category_root"]]
+    while pending:
+        key = pending.pop()
+        parent = data["concepts"][key]["parent"]
+        rules = dict(policies[parent].rules) if parent is not None else {}
+        rules.update(local.get(key, {}))
+        policies[key] = CategoryPolicy(
+            parent, tuple(sorted(related.get(key, ()))), MappingProxyType(rules)
+        )
+        pending.extend(children.get(key, ()))
+    return MappingProxyType(policies)
+
+
+@dataclass(frozen=True)
 class CompiledOntology:
     release: str
     concepts: Mapping[str, Mapping]
     terms: Mapping[str, Mapping]
     phrases: PhraseIndex
     targets: Mapping[str, str]
+    policies: Mapping[str, CategoryPolicy]
 
 
 def _freeze_records(records):
@@ -107,4 +151,5 @@ def compile_release(data):
             bind(mapping, key)
     for key, term in terms.items():
         bind(key, term["target"])
-    return CompiledOntology(data["release"], concepts, terms, phrases, MappingProxyType(targets))
+    return CompiledOntology(data["release"], concepts, terms, phrases,
+                            MappingProxyType(targets), _compile_policies(data))

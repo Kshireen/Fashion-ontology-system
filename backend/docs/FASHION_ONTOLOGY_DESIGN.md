@@ -2,7 +2,7 @@
 
 Proposed design for the first commercial catalog enrichment release. The [legacy snapshot](ontology-legacy.json) is the frozen migration fixture. The compatibility loader now reads [runtime definitions](../core/ontology/definitions/ontology.json). The schema validator and compiler support the legacy profile. Category applicability and contextual resolution remain planned.
 
-### Loading the compatibility release
+### Loading a release
 
 Edit the runtime JSON and restart the workers to pick up changes. Each extractor reads the file once at construction. A trusted offline caller can pass `MultimodalFeatureExtractor(ontology_path=path)` to evaluate another release. Keep this filesystem path out of request data.
 
@@ -10,9 +10,38 @@ Add a canonical term under `terms` with an existing concept ID as `target`, plus
 
 Run `python -m unittest discover -s core/ontology -v` from the backend directory. For intentional vocabulary changes, keep the historical fixture unchanged and review the expected differences in tests.
 
+### Schema version 2 and category policies
+
+The current release is `0.2.0`. It uses profile `relational` and extends the version 1 fields with `category_root`, `applicability` and `relationships`. The version 1 loader remains available for historical inputs and produces no category policies.
+
+The existing category parent encodes **is a**. The parent of a value encodes **value of**. The product tree starts at `garment`, so the synthetic `attribute` display root is excluded. Applicability records bind a category to an attribute. The closest explicit rule wins, independent of record order. A rule carries the category that declared it. A symmetric `shares_features_with` link is descriptive only. It is neither transitive nor inherited and cannot override a rule.
+
+| Example | Effective mode | Declared by |
+|---|---|---|
+| Shirt → sleeve length | required | shirt |
+| Blouse → sleeve length | allowed | upper_body |
+| Sneakers → sleeve length | forbidden | footwear |
+| Sneakers → material | allowed | garment |
+| Sneakers → fit | unconfigured | none |
+
+These are initial catalog policies for evaluation. Required means coverage is expected, including an explicit sleeveless value where appropriate. It does not justify inventing a prediction. A missing rule remains unresolved. Phase 1.4 exposes policies to Python callers. The legacy extraction and HTTP responses are unchanged. Category resolution, filtering and missing-feature reporting belong to Phase 1.5.
+
+```python
+from core.ontology_engine import ConceptLayer
+
+graph = ConceptLayer()
+policy = graph.get_category_policy("shirt")
+assert policy.parent == "upper_body"
+assert "jacket" in policy.shares_features_with
+rule = graph.get_attribute_rule("sneakers", "sleeve_length")
+assert (rule.mode, rule.source_category) == ("forbidden", "footwear")
+```
+
+To add a category, declare a category node under a product parent. Add only the exceptions to inherited applicability, then compile and test the release. Duplicate rules at one scope, invalid endpoints, unsupported links, self-links and reversed duplicate links fail validation. Publication remains manual.
+
 ### Schema version 1 and compiled lookups
 
-The runtime document requires exactly schema_version (integer 1), profile (legacy), release (numeric major.minor.patch), concepts and terms. A concept has label, kind, parent and lexical_mappings. A term has aliases, languages and target. IDs use lowercase ASCII letters, digits and single underscore separators, starting with a letter. Unknown fields, duplicate entries, bad references and cycles fail loading. A category can be a root or belong to a category. An attribute belongs to a category and a value belongs to an attribute.
+The version 1 document requires exactly schema_version (integer 1), profile (legacy), release (numeric major.minor.patch), concepts and terms. A concept has label, kind, parent and lexical_mappings. A term has aliases, languages and target. IDs use lowercase ASCII letters, digits and single underscore separators, starting with a letter. Unknown fields, duplicate entries, bad references and cycles fail loading. A category can be a root or belong to a category. An attribute belongs to a category and a value belongs to an attribute.
 
 Use `load_release()` for immutable compiled records and `load_ontology()` for a validated editable copy. The extractor shares one compiled release between layers. Concept IDs, direct mappings and canonical term targets use a dictionary. Retail phrases use a token trie for greedy longest matches without a three-word limit. These are distinct namespaces. For example, raw jeans still normalizes to denim, while direct concept lookup for jeans resolves the garment.
 
